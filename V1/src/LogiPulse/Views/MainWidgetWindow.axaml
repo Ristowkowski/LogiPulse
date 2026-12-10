@@ -1,0 +1,301 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LogiPulse.ViewModels"
+        xmlns:views="using:LogiPulse.Views"
+        x:Class="LogiPulse.Views.MainWidgetWindow"
+        x:DataType="vm:MainWidgetViewModel"
+        Title="LogiPulse"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        ShowInTaskbar="False"
+        ExtendClientAreaToDecorationsHint="True">
+
+  <Window.Styles>
+    <!-- Critical pulsing neon glow animation -->
+    <Style Selector="Border.critical-pulse">
+      <Style.Animations>
+        <Animation Duration="0:0:0.95" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="1.0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="0.42" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
+    <!-- Charging lightning pulse -->
+    <Style Selector="Path.charging-bolt">
+      <Style.Animations>
+        <Animation Duration="0:0:0.8" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="1.0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="0.35" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
+    <!-- Charging flowing shimmer inside battery bar -->
+    <Style Selector="Border.charging-shimmer">
+      <Style.Animations>
+        <Animation Duration="0:0:1.45" IterationCount="INFINITE" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%">
+            <Setter Property="TranslateTransform.X" Value="-45" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="TranslateTransform.X" Value="135" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </Window.Styles>
+
+  <!-- Outer padding leaves room for neon BoxShadows without clipping -->
+  <Border Padding="14"
+          Background="Transparent"
+          PointerPressed="OnWidgetPointerPressed"
+          PointerReleased="OnWidgetPointerReleased">
+    <Border.ContextMenu>
+      <ContextMenu>
+        <MenuItem Header="{Binding LayoutMenuHeader}" Command="{Binding ToggleLayoutCommand}" />
+        <MenuItem Header="{Binding LockMenuHeader}" Command="{Binding ToggleLockCommand}" />
+        <MenuItem Header="{Binding PinMenuHeader}" Command="{Binding TogglePinModeCommand}" />
+        <MenuItem Header="{Binding AutostartMenuHeader}" Command="{Binding ToggleAutostartCommand}" />
+        <Separator />
+        <MenuItem Header="{Binding DemoMenuHeader}" Command="{Binding ToggleDemoModeCommand}" />
+        <MenuItem Header="Jetzt aktualisieren" Command="{Binding RefreshNowCommand}" />
+        <Separator />
+        <MenuItem Header="Einstellungen..." Command="{Binding OpenSettingsCommand}" />
+        <MenuItem Header="Diagnose &amp; Geräte-Log..." Command="{Binding OpenDiagnosticsCommand}" />
+        <Separator />
+        <MenuItem Header="LogiPulse beenden" Command="{Binding ExitCommand}" />
+      </ContextMenu>
+    </Border.ContextMenu>
+
+    <!-- Main Gaming-Neon Shell -->
+    <Border Background="{Binding ShellBackgroundBrush}"
+            BorderBrush="#3300E5FF"
+            BorderThickness="1.2"
+            CornerRadius="16"
+            Padding="12"
+            BoxShadow="0 8 24 0 #AA000000">
+      <StackPanel Spacing="8">
+        <!-- Compact Header Strip (shows tiny neon brand + lock/demo indicators) -->
+        <Grid ColumnDefinitions="*,Auto" Margin="2,0,2,2">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse Width="7" Height="7" Fill="#00FF9C" VerticalAlignment="Center" />
+            <TextBlock Text="LOGIPULSE"
+                       FontSize="10"
+                       FontWeight="Bold"
+                       LetterSpacing="1.6"
+                       Foreground="#8EA4C8"
+                       VerticalAlignment="Center" />
+            <Border IsVisible="{Binding UseDemoMode}"
+                    Background="#3300E5FF"
+                    BorderBrush="#8800E5FF"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="4,1">
+              <TextBlock Text="DEMO" FontSize="8.5" FontWeight="Bold" Foreground="#00E5FF" />
+            </Border>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Text="GESPERRT"
+                       IsVisible="{Binding IsLocked}"
+                       FontSize="8.5"
+                       FontWeight="SemiBold"
+                       Foreground="#FFD000"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="TOP"
+                       IsVisible="{Binding AlwaysOnTop}"
+                       FontSize="8.5"
+                       FontWeight="SemiBold"
+                       Foreground="#00E5FF"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Dynamic Device Cards List (automatically adapts to 1..N discovered Logitech devices) -->
+        <ItemsControl ItemsSource="{Binding Devices}" IsVisible="{Binding HasDevices}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="{Binding LayoutOrientation}" Spacing="10" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DeviceCardViewModel">
+              <Grid>
+                <!-- Animated red critical glow frame underneath when critical -->
+                <Border IsVisible="{Binding IsCritical}"
+                        Classes.critical-pulse="{Binding IsCritical}"
+                        CornerRadius="12"
+                        BorderBrush="#FF1744"
+                        BorderThickness="2"
+                        Background="#24FF1744"
+                        BoxShadow="0 0 22 2 #CCFF1744" />
+
+                <!-- Device Card -->
+                <Border Width="146"
+                        Background="#CC121826"
+                        BorderBrush="{Binding CardBorderBrush}"
+                        BorderThickness="1.2"
+                        CornerRadius="12"
+                        Padding="11,9"
+                        Opacity="{Binding CardOpacity}"
+                        BoxShadow="{Binding CardGlowShadow}">
+                  <StackPanel Spacing="7">
+                    <!-- Top Row: Device Icon + Percentage -->
+                    <Grid ColumnDefinitions="Auto,*">
+                      <!-- Custom Vector Device Icon with Neon Tint -->
+                      <Border Width="38" Height="38"
+                              CornerRadius="10"
+                              Background="#18FFFFFF"
+                              BorderBrush="{Binding CardBorderBrush}"
+                              BorderThickness="1">
+                        <Grid>
+                          <Path Data="{Binding DeviceIconGeometry}"
+                                Fill="{Binding AccentBrush}"
+                                Stretch="Uniform"
+                                Width="22" Height="22"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+
+                          <!-- Animated Charging Lightning Badge -->
+                          <Path IsVisible="{Binding IsCharging}"
+                                Classes.charging-bolt="{Binding IsCharging}"
+                                Data="{x:Static views:DeviceIconPaths.LightningPath}"
+                                Fill="#FFFFFF"
+                                Stretch="Uniform"
+                                Width="12" Height="12"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Margin="0,2,2,0" />
+                        </Grid>
+                      </Border>
+
+                      <!-- Percentage & Status Badge -->
+                      <StackPanel Grid.Column="1"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  Spacing="1">
+                        <TextBlock Text="{Binding PercentText}"
+                                   FontSize="22"
+                                   FontWeight="ExtraBold"
+                                   Foreground="{Binding AccentBrush}"
+                                   HorizontalAlignment="Right" />
+
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="3"
+                                    HorizontalAlignment="Right"
+                                    IsVisible="{Binding ShowStatusBadge}">
+                          <Path IsVisible="{Binding IsCritical}"
+                                Classes.critical-pulse="{Binding IsCritical}"
+                                Data="{x:Static views:DeviceIconPaths.WarningPath}"
+                                Fill="#FF1744"
+                                Stretch="Uniform"
+                                Width="10" Height="10"
+                                VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding StatusBadgeText}"
+                                     FontSize="8.5"
+                                     FontWeight="Bold"
+                                     LetterSpacing="0.8"
+                                     Foreground="{Binding AccentBrush}"
+                                     VerticalAlignment="Center" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Grid>
+
+                    <!-- Dynamic Neon Battery Progress Bar -->
+                    <Border Height="8"
+                            CornerRadius="4"
+                            Background="#2A344B"
+                            ClipToBounds="True">
+                      <Grid HorizontalAlignment="Left" Width="114">
+                        <Border HorizontalAlignment="Left"
+                                Height="8"
+                                CornerRadius="4"
+                                Width="{Binding BarFillWidth}"
+                                Background="{Binding AccentBrush}">
+                          <Border.Transitions>
+                            <Transitions>
+                              <DoubleTransition Property="Width" Duration="0:0:0.35" />
+                            </Transitions>
+                          </Border.Transitions>
+                        </Border>
+
+                        <!-- Animated Shimmer Wave when Charging -->
+                        <Border IsVisible="{Binding IsCharging}"
+                                Classes.charging-shimmer="{Binding IsCharging}"
+                                Width="38"
+                                Height="8"
+                                HorizontalAlignment="Left"
+                                Opacity="0.72">
+                          <Border.RenderTransform>
+                            <TranslateTransform />
+                          </Border.RenderTransform>
+                          <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                              <GradientStop Color="#00FFFFFF" Offset="0" />
+                              <GradientStop Color="#CCFFFFFF" Offset="0.5" />
+                              <GradientStop Color="#00FFFFFF" Offset="1" />
+                            </LinearGradientBrush>
+                          </Border.Background>
+                        </Border>
+                      </Grid>
+                    </Border>
+
+                    <!-- Dynamic Device Model Name from G HUB / HID++ -->
+                    <TextBlock Text="{Binding DisplayName}"
+                               FontSize="10.5"
+                               FontWeight="SemiBold"
+                               Foreground="#DCE6F7"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding DisplayName}" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Empty State when waiting for G HUB / Logitech USB Dongles -->
+        <Border IsVisible="{Binding ShowEmptyState}"
+                Width="270"
+                Background="#CC121826"
+                BorderBrush="#4400E5FF"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="14,12">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding PrimaryStatus}"
+                       FontSize="11.5"
+                       FontWeight="SemiBold"
+                       Foreground="#DCE6F7"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="Rechtsklick für Einstellungen, Diagnose oder Test-Modus."
+                       FontSize="10"
+                       Foreground="#8EA4C8"
+                       TextWrapping="Wrap" />
+            <Button Content="Demo-Modus sofort testen"
+                    Command="{Binding ToggleDemoModeCommand}"
+                    HorizontalAlignment="Left"
+                    FontSize="11"
+                    Padding="10,5"
+                    Background="#2200E5FF"
+                    BorderBrush="#8800E5FF"
+                    Foreground="#00E5FF" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+  </Border>
+</Window>

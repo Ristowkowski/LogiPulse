@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LogiPulse.Views.DiagnosticsWindow"
+        Title="LogiPulse – Diagnose &amp; Geräte-Log"
+        Width="620"
+        Height="480"
+        WindowStartupLocation="CenterScreen"
+        Background="#0D111B"
+        Foreground="#E2ECFF">
+
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,10">
+      <TextBlock Text="DIAGNOSE &amp; GERÄTE-ERKENNUNG"
+                 FontSize="15"
+                 FontWeight="ExtraBold"
+                 LetterSpacing="1.2"
+                 Foreground="#00E5FF" />
+      <TextBlock x:Name="StatusText"
+                 Text="Status wird geladen..."
+                 FontSize="12"
+                 Foreground="#00FF9C" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8"
+                Margin="0,12,0,0">
+      <Button Content="Jetzt aktualisieren" Click="OnRefreshClick" />
+      <Button Content="Log kopieren" Click="OnCopyClick" />
+      <Button Content="Schließen" Click="OnCloseClick" />
+    </StackPanel>
+
+    <TextBox x:Name="LogTextBox"
+             IsReadOnly="True"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             FontFamily="Consolas, Monospace"
+             FontSize="11.5"
+             Background="#080B12"
+             Foreground="#C9D8F4"
+             BorderBrush="#2A3652" />
+  </DockPanel>
+</Window>
