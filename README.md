@@ -1,6 +1,8 @@
-# LogiPulse (V1)
+# LogiPulse
 
 A lightweight, transparent **Windows 11 desktop widget** in a Gaming-Neon style that displays real-time battery levels for wireless **Logitech G peripherals** (mouse, keyboard, headset, gamepad, and more).
+
+<img width="196" height="376" alt="grafik" src="https://github.com/user-attachments/assets/56691639-1071-433e-b941-22ee5986d8b5" />
 
 ## How It Works
 - **Hybrid Device Discovery:** Queries **Logitech G HUB** (`ws://localhost:9010`) for exact model names, device types, and battery percentages. Automatically falls back to direct **USB HID++ 2.0** (`HidSharp`) if G HUB is unavailable, while deduplicating devices across both sources.
